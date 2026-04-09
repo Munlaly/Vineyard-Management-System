@@ -1,0 +1,32 @@
+30
+Location|Production_Site|Plot|Grape_Type|Vineyard_Type|Area_Fathoms|Damage_Percentage
+Somlo|South Hill|T1|Olaszrizling|Traditional|500|40
+Budapest|Groupama Arena|Sector B-Kozep|Kekfrankos|Terraced|1899|5
+Villany|Sunny Slope|S1|Cabernet Franc|Modern|800|5
+Ferencvaros|Zold-Feher Valley|F1|Merlot|Traditional|1500|10
+Szekszard|Castle Hill|C1|Kadarka|Modern|900|0
+Badacsony|Volcano Base|B1|Szurkebarat|Terraced|600|25
+Budapest|Albert Florian Site|C8|Juhfark|Traditional|1967|0
+Tokaj|East Valley|H3|Harslevelu|Terraced|1100|20
+Villany|Devil's Trench|S2|Cabernet Sauvignon|Modern|950|2
+Nepliget|Training Center Slope|N1|Bikaver Blend|Traditional|2000|12
+Szekszard|Porkolab Valley|C2|Kadarka|Modern|750|8
+Budapest|Groupama Arena|Sector C|Keknyelu|Terraced|550|30
+Somlo|North Ridge|T3|Furmint|Traditional|400|45
+Tokaj|King's Summit|H4|Sargamuskotaly|Terraced|1300|18
+Ulloi Ut|Eagle's Nest|E1|Merlot|Modern|1000|3
+Eger|Nagy-Eged|V3|Kekfrankos|Terraced|1600|15
+Szekszard|Gorogszo|C3|Cabernet Franc|Modern|850|5
+Budapest|Groupama Arena|VIP Sector|Riesling|Traditional|650|22
+Somlo|South Hill|T4|Olaszrizling|Traditional|520|38
+Tokaj|North Slope|H5|Furmint|Terraced|1150|16
+Villany|Sunny Slope|S4|Portugieser|Modern|820|6
+Budapest|Springer Ferenc Plot|S9|Pinot Noir|Traditional|1899|11
+Szekszard|Castle Hill|C4|Kekfrankos|Modern|880|4
+Badacsony|Volcano Base|B4|Szurkebarat|Terraced|620|26
+Ferencvaros|Ninth District Hills|D9|Juhfark|Traditional|480|32
+Tokaj|East Valley|H6|Harslevelu|Terraced|1050|21
+Villany|Devil's Trench|S5|Cabernet Sauvignon|Modern|970|1
+Eger|Bull's Blood Hill|V5|Kadarka|Traditional|1900|14
+Budapest|Groupama Arena|Sector D|Merlot|Modern|780|9
+Badacsony|Lake View|B5|Olaszrizling|Terraced|580|28
