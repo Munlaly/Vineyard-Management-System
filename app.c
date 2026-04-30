@@ -3,7 +3,10 @@
 #include <string.h>
 #include <fcntl.h>   // for open(), O_RDONLY, O_WRONLY
 #include <unistd.h>  // for read(), write(), close()
-#include <strings.h> // for strcasecmp
+#include <strings.h> // for strcasecmp()
+#include <sys/types.h> // pid_t
+#include <sys/wait.h> // wait(), waitpid()
+#include <signal.h> // signal(), kill()
 
 #define MAX_STR_LEN 50
 #define NUMBER_OF_FIELDS 7
@@ -45,6 +48,8 @@ typedef struct
 
 // Global helpers
 void clear_input_buffer();
+int read_string_input(const char *prompt, char *buffer, int max_len);
+int record_cmp(const void *p, const void *q);
 
 // Managing vector
 RecordVector create_record_vector(const unsigned int size);
@@ -52,6 +57,7 @@ void free_record_vector(RecordVector *vector);
 int add_record(RecordVector *vector, Record *record);
 int resize_record_vector(RecordVector *vector);
 int remove_record(RecordVector *vector, int idx);
+Record *select_record(RecordVector *vector, int id);
 
 // Reading records
 int read_line(int fd, char *buffer, int buffer_size);
@@ -64,17 +70,25 @@ void print_to_console(const RecordVector *vector);
 int write_record_to_file(int fd, const Record *record);
 int save_data(const RecordVector *vector, const char *filename);
 
+//IPC
+void signal_handler(int signum);
+
+// Officers
+void run_destruction_officer(int read_fd, pid_t parent_pid);
+void run_control_officer(int read_fd, pid_t parent_pid);
+
 // Handling modes
-int read_string_input(const char *prompt, char *buffer, int max_len);
-int record_cmp(const void *p, const void *q);
-Record *select_record(RecordVector *vector, int id);
 void handle_add_mode(RecordVector *vector);
 void handle_delete_mode(RecordVector *vector, int id);
 void handle_update(RecordVector *vector, int id);
 void handle_list_grape(RecordVector *vector);
 void handle_list_location(RecordVector *vector);
+void handle_inspect_mode(RecordVector *vector);
 
+// Global variables
 int current_id = 0;
+volatile sig_atomic_t officers_ready_count = 0;
+volatile sig_atomic_t officers_done_count = 0;
 
 int main(int argc, char **argv)
 {
