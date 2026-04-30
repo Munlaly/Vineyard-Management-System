@@ -1,8 +1,8 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <fcntl.h>  // for open(), O_RDONLY, O_WRONLY
-#include <unistd.h> // for read(), write(), close()
+#include <fcntl.h>   // for open(), O_RDONLY, O_WRONLY
+#include <unistd.h>  // for read(), write(), close()
 #include <strings.h> // for strcasecmp
 
 #define MAX_STR_LEN 50
@@ -17,7 +17,8 @@ typedef enum
     MODE_ADD,          // Ask for 7 fields, append to vector
     MODE_UPDATE,       // Ask for an ID, modify that specific struct
     MODE_DELETE,       // Ask for an ID, remove from vector
-    MODE_EXIT          // Trigger save_data and close program
+    MODE_EXIT,         // Trigger save_data and close program
+    MODE_INSPECT       // Start the inspection
 } AppMode;
 
 typedef struct
@@ -42,8 +43,11 @@ typedef struct
     char has_changed;     // 0 -> False, 1 -> True the data has been changed
 } RecordVector;
 
+// Global helpers
+void clear_input_buffer();
+
 // Managing vector
-RecordVector create_record_vector(const unsigned int size); 
+RecordVector create_record_vector(const unsigned int size);
 void free_record_vector(RecordVector *vector);
 int add_record(RecordVector *vector, Record *record);
 int resize_record_vector(RecordVector *vector);
@@ -90,7 +94,7 @@ int main(int argc, char **argv)
     }
 
     RecordVector records;
-    
+
     // Try reading the records from the file
     int load_file_try = load_file(&records, data_file_name);
     if (load_file_try != 0)
@@ -118,16 +122,16 @@ int main(int argc, char **argv)
         printf("5) Update Record\n");
         printf("6) Delete Record\n");
         printf("7) Exit\n");
+        printf("8) Inspect\n");
         printf("==========================================\n");
-        
+
         printf("Enter the number for the mode: ");
         if (scanf("%d", &mode) != 1)
         {
             mode = 0; // set the mode to invalid if an invalid character was typed
         }
-        
-        int c;
-        while ((c = getchar()) != '\n' && c != EOF);
+
+        clear_input_buffer();
 
         switch (mode)
         {
@@ -156,11 +160,9 @@ int main(int argc, char **argv)
             printf("Press 'C' to exit or any other key to continue: ");
             int key = getchar(); // Safely use int for getchar
 
-            // clear input buffer
             if (key != '\n')
             {
-                int c_buf;
-                while ((c_buf = getchar()) != '\n' && c_buf != EOF);
+                clear_input_buffer();
             }
 
             if (key == 'C' || key == 'c')
@@ -168,7 +170,7 @@ int main(int argc, char **argv)
                 printf("Add mode canceled.\n");
                 break;
             }
-             handle_add_mode(&records);
+            handle_add_mode(&records);
             break;
         }
 
@@ -176,13 +178,11 @@ int main(int argc, char **argv)
         {
             printf("\n--- Delete Mode ---\n");
             printf("Press 'C' to exit or any other key to continue: ");
-            int key = getchar(); 
+            int key = getchar();
 
-            // clear input buffer
             if (key != '\n')
             {
-                int c_buf;
-                while ((c_buf = getchar()) != '\n' && c_buf != EOF);
+                clear_input_buffer();
             }
 
             if (key == 'C' || key == 'c')
@@ -193,29 +193,31 @@ int main(int argc, char **argv)
 
             printf("Enter the ID to be removed: ");
             int id;
-            if (scanf("%d", &id) != 1) id = -1;
-            
-            int c2; 
-            while ((c2 = getchar()) != '\n' && c2 != EOF);
-            
-            if (id != -1) {
+            if (scanf("%d", &id) != 1)
+                id = -1;
+
+           clear_input_buffer();
+
+            if (id != -1)
+            {
                 handle_delete_mode(&records, id);
-            } else {
+            }
+            else
+            {
                 printf("Invalid ID entered.\n");
             }
             break;
         }
-        case MODE_UPDATE: {
+        case MODE_UPDATE:
+        {
 
             printf("\n--- Update Mode ---\n");
             printf("Press 'C' to exit or any other key to continue: ");
-            int key = getchar(); 
+            int key = getchar();
 
-            // clear input buffer
             if (key != '\n')
             {
-                int c_buf;
-                while ((c_buf = getchar()) != '\n' && c_buf != EOF);
+                clear_input_buffer();
             }
 
             if (key == 'C' || key == 'c')
@@ -226,28 +228,30 @@ int main(int argc, char **argv)
 
             printf("Enter the ID to be updated: ");
             int id;
-            if (scanf("%d", &id) != 1) id = -1;
-            
-            int c2; 
-            while ((c2 = getchar()) != '\n' && c2 != EOF);
-            
-            if (id != -1) {
+            if (scanf("%d", &id) != 1)
+                id = -1;
+
+           clear_input_buffer();
+
+            if (id != -1)
+            {
                 handle_update(&records, id);
-            } else {
+            }
+            else
+            {
                 printf("Invalid ID entered.\n");
             }
             break;
         }
-        case MODE_LIST_GRAPE:{
-             printf("\n--- List By Grape Mode ---\n");
+        case MODE_LIST_GRAPE:
+        {
+            printf("\n--- List By Grape Mode ---\n");
             printf("Press 'C' to exit or any other key to continue: ");
-            int key = getchar(); 
+            int key = getchar();
 
-            // clear input buffer
             if (key != '\n')
             {
-                int c_buf;
-                while ((c_buf = getchar()) != '\n' && c_buf != EOF);
+                clear_input_buffer();
             }
 
             if (key == 'C' || key == 'c')
@@ -258,16 +262,15 @@ int main(int argc, char **argv)
             handle_list_grape(&records);
             break;
         }
-         case MODE_LIST_LOC:{
-             printf("\n--- List By Location Mode ---\n");
+        case MODE_LIST_LOC:
+        {
+            printf("\n--- List By Location Mode ---\n");
             printf("Press 'C' to exit or any other key to continue: ");
-            int key = getchar(); 
+            int key = getchar();
 
-            // clear input buffer
             if (key != '\n')
             {
-                int c_buf;
-                while ((c_buf = getchar()) != '\n' && c_buf != EOF);
+                clear_input_buffer();
             }
 
             if (key == 'C' || key == 'c')
@@ -278,6 +281,11 @@ int main(int argc, char **argv)
             handle_list_location(&records);
             break;
         }
+        case MODE_INSPECT:
+        {
+            printf("\n---Inspect Mode ---\n");
+            printf("Press 'C' to exit or any other key to continue: ");
+        }
         default:
         {
             printf("Invalid option! Please enter a valid number.\n");
@@ -285,6 +293,14 @@ int main(int argc, char **argv)
         }
     }
     return 0;
+}
+
+// Global helpers
+void clear_input_buffer(void)
+{
+    int c;
+    while ((c = getchar()) != '\n' && c != EOF)
+        ;
 }
 
 // Handle vector
@@ -358,7 +374,7 @@ int remove_record(RecordVector *vector, int idx)
         fprintf(stderr, "Index out of range when deleting from vector!\n");
         return -1;
     }
-    for (unsigned int i = (unsigned int) idx; i < vector->current_size - 1; ++i)
+    for (unsigned int i = (unsigned int)idx; i < vector->current_size - 1; ++i)
     {
         vector->records[i] = vector->records[i + 1];
     }
@@ -492,7 +508,7 @@ int load_file(RecordVector *vector, const char *filename)
 
     int num_records = atoi(line_buffer);
     int num_parsed_records = 0;
-    
+
     // try to create vector
     *vector = create_record_vector(num_records);
     if (vector->records == NULL)
@@ -536,7 +552,7 @@ int load_file(RecordVector *vector, const char *filename)
             ++num_parsed_records;
         }
     }
-    
+
     // the vector is sorted by id after it is read from the file
     vector->is_sorted_by_id = 1;
     vector->has_changed = 0;
@@ -583,7 +599,7 @@ int save_data(const RecordVector *vector, const char *filename)
         printf("No changes detected in the data. Skipping disk write!\n");
         return 0;
     }
-    
+
     int fd = open(filename, O_WRONLY | O_CREAT | O_TRUNC, 0644);
     if (fd < 0)
     {
@@ -592,7 +608,7 @@ int save_data(const RecordVector *vector, const char *filename)
     }
 
     char buffer[MAX_STR_LEN * NUMBER_OF_FIELDS];
-    
+
     // Write number of records to file
     int len = snprintf(buffer, sizeof(buffer), "%u\n", vector->current_size);
     write(fd, buffer, len);
@@ -625,7 +641,7 @@ int read_string_input(const char *prompt, char *buffer, int max_len)
         return -1;
     }
     int len = strlen(buffer);
-    
+
     // trim last new line
     if (len > 0 && buffer[len - 1] == '\n')
     {
@@ -634,12 +650,9 @@ int read_string_input(const char *prompt, char *buffer, int max_len)
     else
     {
         // if there was no newline the user typed too much
-        // clear the input buffer
-        int c;
-        while ((c = getchar()) != '\n' && c != EOF)
-            ;
+        clear_input_buffer();
     }
-    
+
     // Check actual length after trimming newline
     if (strlen(buffer) == 0)
     {
@@ -665,7 +678,7 @@ Record *select_record(RecordVector *vector, int id)
     {
         return (Record *)bsearch(&search_key, vector->records, vector->current_size, sizeof(Record), record_cmp);
     }
-    
+
     qsort(vector->records, vector->current_size, sizeof(Record), record_cmp);
     vector->is_sorted_by_id = 1;
     return (Record *)bsearch(&search_key, vector->records, vector->current_size, sizeof(Record), record_cmp);
@@ -677,37 +690,35 @@ void handle_add_mode(RecordVector *vector)
 
     // read string fields
     if (read_string_input("Enter Location: ", record.location, MAX_STR_LEN) < 0)
-        return ;
+        return;
     if (read_string_input("Enter Production Site: ", record.prod_site, MAX_STR_LEN) < 0)
-        return ;
+        return;
     if (read_string_input("Enter Plot: ", record.plot, MAX_STR_LEN) < 0)
-        return ;
+        return;
     if (read_string_input("Enter Grape Type: ", record.grape_type, MAX_STR_LEN) < 0)
-        return ;
+        return;
     if (read_string_input("Enter Vineyard Type: ", record.vineyard_type, MAX_STR_LEN) < 0)
-        return ;
+        return;
 
     // read int fields
     printf("Enter Area (sq fathoms): ");
     if (scanf("%d", &record.area) != 1)
     {
         printf("Invalid area format. Cancelling addition.\n");
-        return ;
+        return;
     }
 
     printf("Enter Damage Percentage (0-100): ");
     if (scanf("%d", &record.dmg_perc) != 1)
     {
         printf("Invalid percentage format. Cancelling addition.\n");
-        return ;
+        return;
     }
-    
-    // clear input buffer
-    int c;
-    while ((c = getchar()) != '\n' && c != EOF);
+
+    clear_input_buffer();
 
     record.id = ++current_id;
-    
+
     // try adding new record
     if (add_record(vector, &record) != 0)
     {
@@ -730,25 +741,26 @@ void handle_delete_mode(RecordVector *vector, int id)
     if (record_item == NULL)
     {
         printf("Record with ID '%d' not found!\n", id);
-        return ;
+        return;
     }
 
     // calculate index to remove
     int idx = record_item - vector->records;
     int is_deleted = remove_record(vector, idx);
-    
+
     if (is_deleted != 0)
     {
         fprintf(stderr, "Could not delete record with ID '%d'\n", id);
-        return ;
+        return;
     }
-    
+
     printf("Record with ID '%d' deleted successfully!\n", id);
-    return ;
+    return;
 }
 
-void handle_update(RecordVector *vector, int id){
-   Record *record_item = select_record(vector, id);
+void handle_update(RecordVector *vector, int id)
+{
+    Record *record_item = select_record(vector, id);
 
     if (record_item == NULL)
     {
@@ -774,81 +786,90 @@ void handle_update(RecordVector *vector, int id){
 
     // Read the choice as a character
     int choice = getchar();
-    
-    // Clear the input buffer
-    if (choice != '\n') {
-        int c;
-        while ((c = getchar()) != '\n' && c != EOF);
-    }
+
+    clear_input_buffer();
 
     int success = 1; // Flag to track if the input was valid
 
     switch (choice)
     {
-        case '1':
-            if (read_string_input("Enter New Location: ", temp_record.location, MAX_STR_LEN) < 0) success = 0;
-            break;
-        case '2':
-            if (read_string_input("Enter New Production Site: ", temp_record.prod_site, MAX_STR_LEN) < 0) success = 0;
-            break;
-        case '3':
-            if (read_string_input("Enter New Plot: ", temp_record.plot, MAX_STR_LEN) < 0) success = 0;
-            break;
-        case '4':
-            if (read_string_input("Enter New Grape Type: ", temp_record.grape_type, MAX_STR_LEN) < 0) success = 0;
-            break;
-        case '5':
-            if (read_string_input("Enter New Vineyard Type: ", temp_record.vineyard_type, MAX_STR_LEN) < 0) success = 0;
-            break;
-        case '6':
+    case '1':
+        if (read_string_input("Enter New Location: ", temp_record.location, MAX_STR_LEN) < 0)
+            success = 0;
+        break;
+    case '2':
+        if (read_string_input("Enter New Production Site: ", temp_record.prod_site, MAX_STR_LEN) < 0)
+            success = 0;
+        break;
+    case '3':
+        if (read_string_input("Enter New Plot: ", temp_record.plot, MAX_STR_LEN) < 0)
+            success = 0;
+        break;
+    case '4':
+        if (read_string_input("Enter New Grape Type: ", temp_record.grape_type, MAX_STR_LEN) < 0)
+            success = 0;
+        break;
+    case '5':
+        if (read_string_input("Enter New Vineyard Type: ", temp_record.vineyard_type, MAX_STR_LEN) < 0)
+            success = 0;
+        break;
+    case '6':
+        printf("Enter New Area (sq fathoms): ");
+        if (scanf("%d", &temp_record.area) != 1)
+            success = 0;
+        clear_input_buffer();
+        break;
+    case '7':
+        printf("Enter New Damage Percentage (0-100): ");
+        if (scanf("%d", &temp_record.dmg_perc) != 1)
+            success = 0;
+        clear_input_buffer();
+        break;
+    case 'A':
+    case 'a':
+        printf("\nUpdating ALL fields...\n");
+        if (read_string_input("Enter New Location: ", temp_record.location, MAX_STR_LEN) < 0)
+            success = 0;
+        else if (read_string_input("Enter New Production Site: ", temp_record.prod_site, MAX_STR_LEN) < 0)
+            success = 0;
+        else if (read_string_input("Enter New Plot: ", temp_record.plot, MAX_STR_LEN) < 0)
+            success = 0;
+        else if (read_string_input("Enter New Grape Type: ", temp_record.grape_type, MAX_STR_LEN) < 0)
+            success = 0;
+        else if (read_string_input("Enter New Vineyard Type: ", temp_record.vineyard_type, MAX_STR_LEN) < 0)
+            success = 0;
+        else
+        {
             printf("Enter New Area (sq fathoms): ");
-            if (scanf("%d", &temp_record.area) != 1) success = 0;
-            { int c_buf; while ((c_buf = getchar()) != '\n' && c_buf != EOF); } // Clear buffer
-            break;
-        case '7':
-            printf("Enter New Damage Percentage (0-100): ");
-            if (scanf("%d", &temp_record.dmg_perc) != 1) success = 0;
-            { int c_buf; while ((c_buf = getchar()) != '\n' && c_buf != EOF); } // Clear buffer
-            break;
-        case 'A':
-        case 'a':
-            printf("\nUpdating ALL fields...\n");
-            if (read_string_input("Enter New Location: ", temp_record.location, MAX_STR_LEN) < 0) success = 0;
-            else if (read_string_input("Enter New Production Site: ", temp_record.prod_site, MAX_STR_LEN) < 0) success = 0;
-            else if (read_string_input("Enter New Plot: ", temp_record.plot, MAX_STR_LEN) < 0) success = 0;
-            else if (read_string_input("Enter New Grape Type: ", temp_record.grape_type, MAX_STR_LEN) < 0) success = 0;
-            else if (read_string_input("Enter New Vineyard Type: ", temp_record.vineyard_type, MAX_STR_LEN) < 0) success = 0;
-            else 
+            if (scanf("%d", &temp_record.area) != 1)
+                success = 0;
+            else
             {
-                printf("Enter New Area (sq fathoms): ");
-                if (scanf("%d", &temp_record.area) != 1) success = 0;
-                else 
-                {
-                    printf("Enter New Damage Percentage (0-100): ");
-                    if (scanf("%d", &temp_record.dmg_perc) != 1) success = 0;
-                }
-                // Clear buffer after scanfs
-                 int c_buf; while ((c_buf = getchar()) != '\n' && c_buf != EOF);  
+                printf("Enter New Damage Percentage (0-100): ");
+                if (scanf("%d", &temp_record.dmg_perc) != 1)
+                    success = 0;
             }
-            break;
-        case '0':
-        case 'C':
-        case 'c':
-            printf("Update canceled.\n");
-            return;
-        default:
-            printf("Invalid choice! Canceling update.\n");
-            return;
+            clear_input_buffer();
+        }
+        break;
+    case '0':
+    case 'C':
+    case 'c':
+        printf("Update canceled.\n");
+        return;
+    default:
+        printf("Invalid choice! Canceling update.\n");
+        return;
     }
 
     // if input was valid, commit the changes to the real memory and flag for saving
-    if (success == 1) 
+    if (success == 1)
     {
         *record_item = temp_record;
         vector->has_changed = 1;
         printf("Record with ID '%d' successfully updated!\n", id);
-    } 
-    else 
+    }
+    else
     {
         printf("Invalid input detected. Update canceled to protect data.\n");
     }
@@ -861,18 +882,17 @@ void handle_list_grape(RecordVector *vector)
     printf("\n--- Filter by Grape Type ---\n");
     if (read_string_input("Enter Grape Type to search for: ", search_term, MAX_STR_LEN) < 0)
     {
-        return; 
+        return;
     }
 
     int match_count = 0;
 
     printf("\n");
-    printf(FILE_HEADER); 
+    printf(FILE_HEADER);
 
-   
     for (unsigned int i = 0; i < vector->current_size; ++i)
     {
-       
+
         if (strcasecmp(vector->records[i].grape_type, search_term) == 0)
         {
             print_record(&vector->records[i]);
@@ -890,24 +910,24 @@ void handle_list_grape(RecordVector *vector)
     }
 }
 
-void handle_list_location(RecordVector *vector){
-     char search_term[MAX_STR_LEN];
+void handle_list_location(RecordVector *vector)
+{
+    char search_term[MAX_STR_LEN];
 
     printf("\n--- Filter by Location ---\n");
     if (read_string_input("Enter Location to search for: ", search_term, MAX_STR_LEN) < 0)
     {
-        return; 
+        return;
     }
 
     int match_count = 0;
 
     printf("\n");
-    printf(FILE_HEADER); 
+    printf(FILE_HEADER);
 
-   
     for (unsigned int i = 0; i < vector->current_size; ++i)
     {
-       
+
         if (strcasecmp(vector->records[i].location, search_term) == 0)
         {
             print_record(&vector->records[i]);
