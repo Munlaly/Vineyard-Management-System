@@ -1,16 +1,17 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <fcntl.h>   // for open(), O_RDONLY, O_WRONLY
-#include <unistd.h>  // for read(), write(), close()
-#include <strings.h> // for strcasecmp()
+#include <fcntl.h>     // for open(), O_RDONLY, O_WRONLY
+#include <unistd.h>    // for read(), write(), close()
+#include <strings.h>   // for strcasecmp()
 #include <sys/types.h> // pid_t
-#include <sys/wait.h> // wait(), waitpid()
-#include <signal.h> // signal(), kill()
+#include <sys/wait.h>  // wait(), waitpid()
+#include <signal.h>    // signal(), kill()
 
 #define MAX_STR_LEN 50
 #define NUMBER_OF_FIELDS 7
 #define FILE_HEADER "Location | Production_Site | Plot | Grape_Type | Vineyard_Type | Area_Fathoms | Damage_Percentage\n"
+#define TARGET_DAMAGE_PERCENTAGE 30
 
 typedef enum
 {
@@ -70,8 +71,8 @@ void print_to_console(const RecordVector *vector);
 int write_record_to_file(int fd, const Record *record);
 int save_data(const RecordVector *vector, const char *filename);
 
-//IPC
-void signal_handler(int signum);
+// IPC
+void signal_handler(int sig_num);
 
 // Officers
 void run_destruction_officer(int read_fd, pid_t parent_pid);
@@ -210,7 +211,7 @@ int main(int argc, char **argv)
             if (scanf("%d", &id) != 1)
                 id = -1;
 
-           clear_input_buffer();
+            clear_input_buffer();
 
             if (id != -1)
             {
@@ -245,7 +246,7 @@ int main(int argc, char **argv)
             if (scanf("%d", &id) != 1)
                 id = -1;
 
-           clear_input_buffer();
+            clear_input_buffer();
 
             if (id != -1)
             {
@@ -957,4 +958,66 @@ void handle_list_location(RecordVector *vector)
     {
         printf("\nFound %d matching record(s).\n", match_count);
     }
+}
+
+void signal_handler(int sig_num)
+{
+    if (sig_num == SIGUSR1)
+    {
+        // SIGUSR1 means an officer is ready
+        officers_ready_count++;
+    }
+    else if (sig_num == SIGUSR2)
+    {
+        // SIGUSR2 means an officer is finished
+        officers_done_count++;
+    }
+}
+
+void run_destruction_officer(int read_fd, pid_t parent_pid)
+{
+    // Inform the parent that the child is ready
+    kill(parent_pid, SIGUSR1);
+
+    // read the bytes from the pipe
+    Record incoming_record;
+
+    while (read(read_fd, &incoming_record, sizeof(Record)) > 0)
+    {
+
+        printf("\n[DESTRUCTION OFFICER]: 'Dear Chief Engineer of the %s plot, %s, %s Wine Community. "
+               "By order of the national vineyard inspector, within the framework of the control measures "
+               "against Flavescence dorée, I hereby request the immediate destruction of the plot.'\n",
+               incoming_record.grape_type, incoming_record.plot, incoming_record.location);
+    }
+
+    // Cleanup end terminate
+    close(read_fd);
+    kill(parent_pid, SIGUSR2);
+
+    exit(0);
+}
+
+void run_control_officer(int read_fd, pid_t parent_pid)
+{
+    // Inform the parent that the child is ready
+    kill(parent_pid, SIGUSR1);
+
+    // read the bytes from the pipe
+    Record incoming_record;
+
+    while (read(read_fd, &incoming_record, sizeof(Record)) > 0)
+    {
+
+        printf("\n[CONTROL OFFICER]: 'Dear Chief Engineer of the %s plot, %s, %s Wine Community. "
+               "The large national spring treatment is about to start. I request that no local spraying "
+               "or protective measures be initiated.'\n",
+               incoming_record.grape_type, incoming_record.plot, incoming_record.location);
+    }
+
+    // Cleanup end terminate
+    close(read_fd);
+    kill(parent_pid, SIGUSR2);
+
+    exit(0);
 }
