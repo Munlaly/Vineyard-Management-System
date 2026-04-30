@@ -7,6 +7,7 @@
 #include <sys/types.h> // pid_t
 #include <sys/wait.h>  // wait(), waitpid()
 #include <signal.h>    // signal(), kill()
+#include <time.h>    // usleep()
 
 #define MAX_STR_LEN 50
 #define NUMBER_OF_FIELDS 7
@@ -300,6 +301,9 @@ int main(int argc, char **argv)
         {
             printf("\n---Inspect Mode ---\n");
             printf("Press 'C' to exit or any other key to continue: ");
+
+            handle_inspect_mode(&records);
+            break;
         }
         default:
         {
@@ -1020,4 +1024,115 @@ void run_control_officer(int read_fd, pid_t parent_pid)
     kill(parent_pid, SIGUSR2);
 
     exit(0);
+}
+
+void handle_inspect_mode(RecordVector *vector)
+{
+    printf("\n[INSPECTOR]: Starting Spring Inspection Campaign...\n");
+
+    // Reset signal counters 
+    officers_ready_count = 0;
+    officers_done_count = 0;
+
+    // Register the signal handler
+    signal(SIGUSR1, signal_handler);
+    signal(SIGUSR2, signal_handler);
+
+    // Create the pipes
+    int pipe_dest[2];
+    int pipe_ctrl[2];
+
+    if (pipe(pipe_dest) == -1 || pipe(pipe_ctrl) == -1)
+    {
+        perror("Failed to create pipes");
+        return;
+    }
+
+    // Hire the Destruction Officer 
+    pid_t pid_dest = fork();
+    if (pid_dest < 0) { perror("Fork failed"); return; }
+    if (pid_dest == 0)
+    {
+         // Child never write,s only reads
+        close(pipe_dest[1]);
+        close(pipe_ctrl[0]);
+        close(pipe_ctrl[1]); 
+        
+        run_destruction_officer(pipe_dest[0], getppid()); 
+    }
+
+    // Hire the Control Officer 
+    pid_t pid_ctrl = fork();
+    if (pid_ctrl < 0) { perror("Fork failed"); return; }
+    if (pid_ctrl == 0) 
+    {
+        // Child never write,s only reads
+        close(pipe_ctrl[1]); 
+        close(pipe_dest[0]); 
+        close(pipe_dest[1]);
+        
+        run_control_officer(pipe_ctrl[0], getppid());
+    }
+
+    // Parent never reads, only writes
+    close(pipe_dest[0]); 
+    close(pipe_ctrl[0]); 
+
+    // Wait for both children to signal they are ready
+    printf("[INSPECTOR]: Waiting for officers to report ready...\n");
+    while (officers_ready_count < 2) 
+    {
+       usleep(100);  
+    }
+    printf("[INSPECTOR]: Both officers are ready. Transmitting data...\n");
+
+    // Filter the data, Transmit, and Delete Destroyed Plots
+    int destroyed_count = 0;
+    int treated_count = 0;
+
+    for (unsigned int i = 0; i < vector->current_size; ) 
+    {
+        if (vector->records[i].dmg_perc >= TARGET_DAMAGE_PERCENTAGE) 
+        {
+            // Send to Destruction Officer
+            write(pipe_dest[1], &vector->records[i], sizeof(Record));
+            
+            // Delete the record from the Parent's memory
+            remove_record(vector, i);
+            destroyed_count++;
+           
+        } 
+        else 
+        {
+            // Send to Control Officer
+            write(pipe_ctrl[1], &vector->records[i], sizeof(Record));
+            treated_count++;
+            
+            i++; 
+        }
+    }
+
+    // Close the write ends
+    close(pipe_dest[1]);
+    close(pipe_ctrl[1]);
+
+    // Wait for children to finish their jobs
+    printf("\n[INSPECTOR]: Data transmitted. Waiting for field operations to finish...\n");
+    while (officers_done_count < 2) 
+    {
+        usleep(100);
+    }
+
+    // Reap the zombie processes 
+    wait(NULL);
+    wait(NULL);
+
+    // Final output 
+    printf("\n==========================================\n");
+    printf("   MINISTRY OF AGRICULTURE STATUS REPORT  \n");
+    printf("==========================================\n");
+    printf("Total vineyards inspected: %d\n", destroyed_count + treated_count);
+    printf("Vineyards destroyed:       %d\n", destroyed_count);
+    printf("Vineyards treated:         %d\n", treated_count);
+    printf("==========================================\n");
 }
