@@ -1,20 +1,22 @@
 # Mountain Judge Vineyard Management System
 
 ## 1. Project Description
-This project is a C-based backend application developed for the "Operating System Highlands" mountain judge. Its purpose is to accurately track and manage vineyard infection levels and production data to prevent the spread of golden yellowing. The system reads structured text files containing vineyard records (location, production site, plot, grape variety, area, vineyard type, and damage percentage) and loads them into a dynamically resizing array (Vector) in memory. It uses POSIX-standard system calls (`open`, `read`, `write`, `close`) for file I/O, ensuring compatibility with standard Linux operating system environments. 
+This project is a C-based backend application developed for the "Operating System Highlands" mountain judge. Its purpose is to accurately track and manage vineyard infection levels and production data to prevent the spread of golden yellowing. The system reads structured text files containing vineyard records (location, production site, plot, grape variety, area, vineyard type, and damage percentage) and loads them into a dynamically resizing array (Vector) in memory. 
+
+Beyond data entry, the application features a multi-processing **Spring Inspection Campaign** module that utilizes POSIX `fork`, `pipe`, and `signal` system calls to simulate hierarchical administrative tasks between a Parent (Inspector) and Children (Officers). It uses POSIX-standard system calls (`open`, `read`, `write`, `close`) for file I/O, ensuring compatibility with standard Linux operating system environments. 
 
 The application architecture follows the Model-View-Controller (MVC) pattern, utilizing an interactive infinite-loop terminal menu to separate data manipulation from terminal output and user inputs.
 
 ## 2. Core Features
 * **Complete CRUD Functionality:** Users can reliably Create, Read, Update, and Delete vineyard records dynamically during runtime.
-* **Data Filtering:** Users can perform linear searches to filter and list specific records matching a given Grape Type or Location using case-insensitive string comparisons.
+* **Multi-Processing Architecture:** Utilizes POSIX `fork()` to spawn concurrent child processes to handle localized vineyard operations.
+* **Inter-Process Communication (IPC):** Implements unidirectional POSIX pipes to securely stream raw binary struct data (`Record`) directly from the parent to child processes, bypassing the need for string serialization.
+* **Asynchronous Synchronization:** Uses POSIX `signal` (`SIGUSR1`, `SIGUSR2`) and polling (`usleep`) to safely orchestrate execution states between the parent and children without deadlocking.
 * **Transaction-Safe Updates:** Record modifications are performed on a temporary copy in memory. The main database is only overwritten if all user inputs are fully validated, completely preventing partial data corruption.
 * **Interactive Command-Line Interface:** A persistent menu driven by an infinite `while` loop and `switch` statement that routes user commands to specific application features, with built-in options to safely cancel operations at any prompt.
 * **Safe User Input Handling:** Protects against infinite loops and invalid data by manually flushing the `stdin` buffer character-by-character, avoiding the Undefined Behavior of `fflush(stdin)`. Strings are read securely using `fgets`.
 * **Amortized Dynamic Memory:** Implements a custom "Vector" data structure that automatically grows using Python's highly optimized list-growth algorithm when capacity is reached, and safely shifts elements to prevent memory fragmentation upon deletion.
-* **Fast Record Lookups:** Utilizes `bsearch` (Binary Search) to locate specific records by ID in $O(\log n)$ time.
 * **Dirty Flag Optimization:** Tracks unsaved changes in RAM using a custom flag, preventing expensive and unnecessary disk write operations if the user exits without modifying data.
-* **Consistent API Design:** All core functions follow an object-oriented C paradigm, passing the `RecordVector` struct as the first argument to ensure a unified and predictable API.
 
 ## 3. Data Structures
 
@@ -27,6 +29,7 @@ A state machine enumerator used by the main Controller loop to route user menu s
 * `MODE_UPDATE`: Prompts for an ID and allows selective modification of specific fields.
 * `MODE_DELETE`: Prompts for an ID and removes the record from the vector.
 * `MODE_EXIT`: Triggers the `save_data` routine, frees heap memory, and closes the application gracefully.
+* `MODE_INSPECT`: Initiates the multi-processing Spring Inspection Campaign, splitting data into pipes based on infection thresholds and auto-deleting destroyed plots.
 
 ### `Record`
 Represents a single row of data for a specific vineyard plot. Ordered by type size to ensure optimal memory alignment.
@@ -46,7 +49,6 @@ A dynamic array container used to manage a collection of `Record` structs in con
 * `unsigned int max_size`: The maximum capacity currently allocated in memory.
 * `char has_changed`: Boolean flag (0 = False, 1 = True) tracking if the data has been modified since the last disk save.
 * `char is_sorted_by_id`: Boolean flag (0 = False, 1 = True) indicating if the array is sorted. 
-  * *Architectural Note:* In the current implementation, this flag is technically unnecessary because records are appended strictly in order using an auto-incrementing ID. However, the flag and fallback `qsort` logic are kept to ensure `bsearch` remains safe against future features (like importing unsorted external data).
 
 ## 4. API Documentation: Vector Management
 * **`create_record_vector(const unsigned int size)`**
@@ -102,3 +104,13 @@ A dynamic array container used to manage a collection of `Record` structs in con
   * **Description:** Performs an $O(n)$ linear search, printing all records with a matching field using case-insensitive `strcasecmp`.
 * **`print_record(const Record *record)` / `print_to_console(const RecordVector *vector)`**
   * **Description:** Display functions for rendering records cleanly in the terminal.
+
+## 7. API Documentation: Inter-Process Communication (IPC)
+* **`signal_handler(int sig_num)`**
+  * **Description:** Catches asynchronous signals (`SIGUSR1` for readiness, `SIGUSR2` for completion) from child processes and safely increments `volatile sig_atomic_t` global counters to synchronize execution.
+* **`run_destruction_officer(int read_fd, pid_t parent_pid)`**
+  * **Description:** Child process logic. Sends a readiness signal to the parent, then traps itself in a `read()` loop pulling raw `Record` structs from the pipe. Outputs the destruction mandate until the pipe is closed by the parent, then signals completion and safely exits.
+* **`run_control_officer(int read_fd, pid_t parent_pid)`**
+  * **Description:** Child process logic. Mirrors the Destruction Officer workflow but outputs the chemical control mandate for healthy plots.
+* **`handle_inspect_mode(RecordVector *vector)`**
+  * **Description:** The Parent (Inspector) process control block. Resets signal counters, binds the signal handler, establishes two memory pipes, and spawns the two child officers using `fork()`. It efficiently waits (`usleep`) for children to report ready, sequentially distributes the data via the pipes based on the 30% damage threshold, directly deletes destroyed records from the parent vector, sends EOF signals by closing the pipe write ends, and reaps the child processes via `wait()` before printing a final summary report.
