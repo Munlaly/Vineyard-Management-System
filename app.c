@@ -301,6 +301,18 @@ int main(int argc, char **argv)
         {
             printf("\n---Inspect Mode ---\n");
             printf("Press 'C' to exit or any other key to continue: ");
+            int key = getchar();
+
+            if (key != '\n')
+            {
+                clear_input_buffer();
+            }
+
+            if (key == 'C' || key == 'c')
+            {
+                printf("Inspect mode cancelled.\n");
+                break;
+            }
 
             handle_inspect_mode(&records);
             break;
